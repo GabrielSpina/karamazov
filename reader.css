@@ -1,0 +1,33 @@
+#shelf{display:none}
+#guide{display:flex;gap:4px;align-items:center;font-size:13px}
+#guide svg{width:18px}
+#chapter{display:block;text-align:center;font:600 12px system-ui;color:var(--a);padding:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+section{padding:9px 0 4px}
+article{padding-top:3px}
+h1{margin-top:8px}
+h1+p:first-letter{float:none;font-size:1em;line-height:inherit;margin:0}
+#tools button{font-size:12px}
+#tools{flex-wrap:wrap}
+#tools button:disabled{opacity:.65}
+#shelf,.drawer{scrollbar-width:thin;background:var(--bg);color:var(--ink);padding:20px}
+.drawer{height:100dvh;max-height:100dvh;margin:0;border-radius:0;width:min(350px,96vw)}
+nav h2{margin:0 0 6px}
+nav small{letter-spacing:1px}
+nav details{border-top:1px solid var(--line)}
+nav summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:14px 2px;font:17px/1.22 Georgia;color:var(--g)}
+summary:before{content:'+';color:var(--a)}
+details[open] summary:before{content:'−'}
+summary span{flex:1}summary small{margin-bottom:4px;font:600 10px system-ui}
+summary em{font:12px system-ui;font-style:normal}
+nav button{margin:0;padding:10px 8px;width:100%;display:flex;gap:8px;text-align:left;align-items:center;border:0;font:14px/1.35 system-ui}
+nav button span{min-width:26px;color:var(--a);font:14px Georgia}
+nav button i{margin-left:auto;font-style:normal;font-size:11px;color:var(--a)}
+nav button[aria-current=true]{background:var(--g);color:var(--bg)}
+nav button[aria-current=true] :is(span,i){color:inherit}
+nav .marked{margin-bottom:12px;color:var(--a);border:1px solid var(--line)}
+nav aside{margin-top:18px;line-height:1.5;font-size:12px}
+#close{position:sticky;top:0;background:var(--bg);z-index:1}
+@media(min-width:1060px){body{display:grid;grid-template-columns:clamp(275px,25vw,360px) 1fr}main{width:100%;min-width:0}#shelf{display:block;height:100dvh;overflow:auto;border-right:1px solid var(--line)}#guide{display:none}}
+@media(max-width:450px){header strong{font-size:14px}#guide{font-size:0;justify-content:center}#guide svg{width:22px}header strong{max-width:calc(100% - 116px)}}
+@media(max-height:480px){#chapter{display:none}section{padding:0}h1{font-size:17px;margin:0 0 3px}header button,footer button{min-height:34px}#tools button{min-height:27px}}
+@media(max-height:360px){h1{font-size:16px}h1 small{display:none}article{font-size:16px!important}}

@@ -1,0 +1,12 @@
+Os Irmãos Karamázov
+Fiódor Dostoiévski
+
+Versão portuguesa de leitura baseada em The Brothers Karamazov, tradução inglesa de Constance Garnett, disponível no Project Gutenberg.
+https://www.gutenberg.org/ebooks/28054
+
+Os dois primeiros capítulos foram traduzidos com IA diretamente da edição inglesa. Nos demais foi usada tradução automática local com normalização de nomes e ajustes pontuais. Os títulos foram traduzidos separadamente. O texto não passou por revisão literária integral. Para conferir uma passagem, consulte a edição inglesa acima.
+
+Modelo Argos Translate en → pt 1.9, derivado de OPUS-MT, de Jörg Tiedemann e Santhosh Thottingal. OPUS-MT — Building open translation services for the World, EAMT 2020.
+https://github.com/argosopentech/argospm-index
+Modelo original sob CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
