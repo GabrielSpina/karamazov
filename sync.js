@@ -1,16 +1,17 @@
 const repo='https://api.github.com/repos/GabrielSpina/organizador-dados'
 const base=repo+'/contents/karamazov/'
 let queue=Promise.resolve(),later
+let pulling=location.hash==='#nuvem',lastError=''
 function status(t){$('#cloud').textContent=localStorage.karaKey?t:'Conectar'}
 function valid(p){
  return p&&Number.isInteger(p.ch)&&all[p.ch]&&Number.isInteger(p.pos)&&p.pos>=0&&p.pos<all[p.ch].length
 }
-function merge(remote){
+function merge(remote,force=false){
  if(!valid(remote)||!Number.isSafeInteger(remote.time)||!Number.isSafeInteger(remote.when)||remote.mark!==null&&!valid(remote.mark)||!Array.isArray(remote.progress)||remote.progress.length>96||remote.progress.some((v,k)=>v!=null&&(!Number.isInteger(v)||v<0||v>all[k].length)))throw Error('Dados incompatíveis')
- const resume=remote.when>s.when
+ const resume=force||remote.when>s.when
  if(resume){s.ch=remote.ch;s.pos=remote.pos;s.when=remote.when}
- if(remote.time>s.time){s.time=remote.time;s.mark=remote.mark}
- remote.progress.forEach((v,k)=>{if(v>(s.progress[k]||0))s.progress[k]=v})
+ if(force||remote.time>s.time){s.time=remote.time;s.mark=remote.mark}
+ remote.progress.forEach((v,k)=>{if(v!=null&&(s.progress[k]==null||v>s.progress[k]))s.progress[k]=v})
  save()
  if(resume){if(d.open)d.close();layout();reveal();notify('Leitura retomada')}
  else progress()
@@ -23,14 +24,17 @@ function schedule(immediate){
  if(immediate)sync()
  else later=setTimeout(sync,1200)
 }
-function sync(){
+function sync(mode){
+ if(mode==='pull')pulling=true
  const token=localStorage.karaKey
  if(!token)return
  queue=queue.then(async()=>{
  if(localStorage.karaKey!==token)return
  status('Sincronizando…')
  const request=async(path,opts={})=>{
- const res=await fetch(path,{headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.timeout(18000),keepalive:true,...opts})
+ const res=await fetch(path,{headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(18000),keepalive:true,...opts})
+ if(res.status===401)throw Error('Token inválido ou expirado. Desconecte e conecte novamente.')
+ if(res.status===403)throw Error('Acesso negado. Confira as permissões do token para organizador-dados.')
  if(localStorage.karaKey!==token)throw Error()
  return res
  }
@@ -43,15 +47,23 @@ function sync(){
  }
  for(let retry=0;retry<3;retry++){
  const file=await get('leitura')
+ if(pulling){
+ if(!file)throw Error('Leitura indisponível. Confira se o token tem acesso ao repositório organizador-dados.')
+ merge(file.value,true)
+ pulling=false
+ if(location.hash==='#nuvem')history.replaceState(null,'',location.pathname+location.search)
+ break
+ }
  if(file){
  merge(file.value)
- if(JSON.stringify(file.value)===JSON.stringify(s))break
+ if(['ch','pos','when','time','mark','progress'].every(k=>JSON.stringify(file.value[k])===JSON.stringify(s[k])))break
  }else{
  const old=await get('marcador')
  if(old)merge({ch:0,pos:0,when:0,progress:[],time:old.value.time,mark:old.value.mark==null?null:{ch:0,pos:old.value.mark}})
  }
  const check=await request(repo)
- if(!check.ok||(await check.json()).private!==true)throw Error()
+ if(!check.ok||(await check.json()).private!==true)throw Error('Confira o acesso do token ao repositório organizador-dados.')
+ if(pulling)return
  const content=btoa(JSON.stringify(s))
  const put=await request(base+'leitura.json',{method:'PUT',body:JSON.stringify({branch:'main',sha:file?.sha,message:'Salva posição e progresso de leitura',content})})
  if([409,422].includes(put.status)&&retry<2)continue
@@ -59,13 +71,26 @@ function sync(){
  if(content!==btoa(JSON.stringify(s))){status('Salvando…');return}
  break
  }
+ lastError=''
  status('Sincronizado')
- }).catch(()=>{if(token===localStorage.karaKey)status('Falha · tentar')})
+ }).catch(err=>{if(token===localStorage.karaKey){
+ lastError=err.name==='Error'&&err.message?err.message:'Não foi possível sincronizar. Verifique a internet e tente novamente.'
+ status('Falha · tentar');notify(lastError)
+ }})
  return queue
 }
 $('#cloud').onclick=()=>{
  openPanel(`<h2>Leitura entre aparelhos</h2>A última posição, o progresso e o marcador ficam neste navegador e, quando conectado, no repositório privado <b>organizador-dados</b>. O número da página pode mudar com a tela.<br><br>Antes de trocar de aparelho, aguarde “Sincronizado”. No outro aparelho, conecte a mesma conta. Se houver leituras offline, prevalece a posição mais recente.<hr>${localStorage.karaKey?'<button id="retry">Sincronizar agora</button> <button id="remove">Desconectar</button>':'Use um <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">token fine-grained do GitHub</a> restrito ao repositório, com Contents em Read and write. Ele ficará salvo neste navegador no domínio gabrielspina.github.io. Use apenas em aparelho de confiança.<input id="key" aria-label="Token do GitHub" type="password" autocomplete="off" placeholder="Token do GitHub"><button id="connect" class="primary">Conectar e sincronizar</button>'}`)
-const backup=document.createElement('div')
+ const info=document.createElement('p')
+ info.textContent=lastError||(pulling?'Conecte este aparelho para carregar a posição salva no GitHub.':'')
+ $('#panel').prepend(info)
+ if(localStorage.karaKey){
+ const pull=document.createElement('button')
+ pull.id='pull';pull.textContent='Carregar posição da nuvem'
+ pull.onclick=()=>{clearTimeout(later);d.close();sync('pull')}
+ $('#retry').before(pull)
+ }
+ const backup=document.createElement('div')
  backup.innerHTML='<hr><h3>Cópia da leitura</h3>Transfira o arquivo entre aparelhos para restaurar a posição e o marcador. O progresso de cada capítulo será preservado pelo maior valor.<br><button id="export">Exportar leitura</button> <button id="import">Importar leitura</button><input id="restore" hidden type="file" accept=".json,application/json"><div id="result" role="status"></div>'
  $('#panel').append(backup)
  $('#export').onclick=()=>{
@@ -104,5 +129,14 @@ window.addEventListener('online',sync)
 document.addEventListener('visibilitychange',()=>{clearTimeout(later);sync()})
 window.addEventListener('storage',e=>{if(e.key==='karaBook'&&e.newValue)merge(JSON.parse(e.newValue))})
 setInterval(()=>{if(!document.hidden)sync()},60000)
-start();sync()
+function onOpen(){
+ if(location.hash==='#nuvem'){
+ pulling=true
+ if(!localStorage.karaKey){$('#cloud').click();return}
+ }
+ sync()
+}
+window.addEventListener('hashchange',onOpen)
+window.addEventListener('pageshow',event=>{if(event.persisted)onOpen()})
+start();onOpen()
 
